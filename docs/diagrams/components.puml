@@ -1,0 +1,119 @@
+@startuml components
+!theme plain
+skinparam componentStyle uml2
+skinparam backgroundColor #FEFEFE
+skinparam shadowing true
+title Good Table — Software Component Diagram
+
+package "Client Tier" <<Cloud>> #E8F4FD {
+    [SPA Shell\n(index.html)] as SPA
+    [Hash Router\n(app.js)] as Router
+    [Quill.js 2.0\nWYSIWYG Editor] as Quill
+    [DOMPurify\nHTML Sanitizer] as Purify
+    [API Client\n(fetch)] as APIClient
+}
+
+package "Application Tier" <<Node>> #FFF3E0 {
+
+    package "Middleware Pipeline" #FFECB3 {
+        [express-session\n+ connect-mongo] as SessionMW
+        [Passport.js\n(serialize/deserialize)] as PassportMW
+        [Tenant Resolver\nMiddleware] as TenantMW
+        [RBAC Middleware\n(requireRole)] as RBACMW
+    }
+
+    package "Auth Module" #E8F5E9 {
+        [Password Auth\n(bcryptjs)] as PwdAuth
+        [Google OAuth 2.0\n(passport-google-oauth20)] as GoogleAuth
+    }
+
+    package "Route Layer" #E3F2FD {
+        [Auth Routes\n(/api/auth/*)] as AuthRoutes
+        [Recipe Routes\n(/api/recipes/*)] as RecipeRoutes
+        [Comment Routes\n(/api/recipes/:id/comments)] as CommentRoutes
+        [Tenant Routes\n(/api/tenants/*)] as TenantRoutes
+        [Member Routes\n(/api/tenants/:id/members)] as MemberRoutes
+        [Upload Route\n(/api/uploads)] as UploadRoute
+        [Feed Routes\n(/rss.xml, /sitemap.xml)] as FeedRoutes
+    }
+
+    package "Data Access Layer" #F3E5F5 {
+        [Mongoose ODM] as ODM
+        [Tenant Model] as TenantModel
+        [User Model\n(+ membership sub-doc)] as UserModel
+        [Recipe Model\n(+ FTS index)] as RecipeModel
+        [Comment Model] as CommentModel
+    }
+
+    package "Storage Abstraction" #FCE4EC {
+        [Storage Factory\n(createStorage)] as StorageFactory
+        [Local FS Adapter] as LocalFS
+        [S3 Adapter\n(@aws-sdk/client-s3)] as S3Adapter
+    }
+}
+
+package "Data Tier" <<Database>> #EFEBE9 {
+    database "MongoDB 7" as Mongo {
+        [goodtable DB] as DB
+        [sessions collection] as SessionsColl
+    }
+}
+
+package "External Services" <<Cloud>> #F3E5F5 {
+    [Google OAuth 2.0\nProvider] as GoogleProvider
+    [Unsplash CDN\n(recipe images)] as Unsplash
+}
+
+' ── Client → Server ──
+SPA --> Router
+Router --> APIClient
+Quill --> APIClient : "submit HTML"
+APIClient --> Purify : "sanitize render"
+
+APIClient ---> SessionMW : "HTTP + Cookies"
+
+' ── Middleware Chain ──
+SessionMW --> PassportMW
+PassportMW --> TenantMW
+TenantMW --> RBACMW
+RBACMW --> AuthRoutes
+RBACMW --> RecipeRoutes
+RBACMW --> CommentRoutes
+RBACMW --> TenantRoutes
+RBACMW --> MemberRoutes
+RBACMW --> UploadRoute
+TenantMW --> FeedRoutes
+
+' ── Auth ──
+AuthRoutes --> PwdAuth
+AuthRoutes --> GoogleAuth
+GoogleAuth ...> GoogleProvider : "OAuth 2.0 flow"
+
+' ── Routes → Models ──
+RecipeRoutes --> ODM
+CommentRoutes --> ODM
+TenantRoutes --> ODM
+MemberRoutes --> ODM
+AuthRoutes --> ODM
+
+ODM --> TenantModel
+ODM --> UserModel
+ODM --> RecipeModel
+ODM --> CommentModel
+
+' ── Models → DB ──
+TenantModel --> DB
+UserModel --> DB
+RecipeModel --> DB
+CommentModel --> DB
+SessionMW --> SessionsColl : "connect-mongo"
+
+' ── Upload ──
+UploadRoute --> StorageFactory
+StorageFactory --> LocalFS
+StorageFactory --> S3Adapter
+
+' ── External ──
+SPA ..> Unsplash : "image URLs"
+
+@enduml

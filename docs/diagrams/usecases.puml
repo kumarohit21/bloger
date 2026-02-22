@@ -1,0 +1,101 @@
+@startuml usecases
+!theme plain
+left to right direction
+skinparam actorStyle awesome
+skinparam packageStyle frame
+title Good Table — Use Case Diagram
+
+actor "Anonymous\nUser" as Anon #LightGray
+actor "Viewer" as Viewer #LightBlue
+actor "Editor" as Editor #LightGreen
+actor "Admin" as Admin #Orange
+actor "Owner" as Owner #Red
+actor "Google\nOAuth" as Google #White
+
+Viewer --|> Anon : inherits
+Editor --|> Viewer : inherits
+Admin  --|> Editor : inherits
+Owner  --|> Admin  : inherits
+
+rectangle "Good Table Recipe Platform" {
+
+    package "Public Access" #F5F5F5 {
+        usecase "UC-01\nBrowse Recipes" as UC01
+        usecase "UC-02\nView Recipe Detail" as UC02
+        usecase "UC-03\nSearch Recipes" as UC03
+        usecase "UC-04\nFilter by Tag" as UC04
+        usecase "UC-05\nSubscribe RSS" as UC05
+    }
+
+    package "Authentication" #E3F2FD {
+        usecase "UC-06\nLogin (Password)" as UC06
+        usecase "UC-07\nLogin (Google)" as UC07
+        usecase "UC-08\nLink Google Account" as UC08
+    }
+
+    package "Reader Actions" #E8F5E9 {
+        usecase "UC-09\nPost Comment" as UC09
+    }
+
+    package "Content Management" #FFF3E0 {
+        usecase "UC-10\nCreate Recipe" as UC10
+        usecase "UC-11\nEdit Own Recipe" as UC11
+        usecase "UC-12\nUpload Image" as UC12
+        usecase "UC-20\nView Drafts" as UC20
+    }
+
+    package "Administration" #FFEBEE {
+        usecase "UC-13\nEdit Any Recipe" as UC13
+        usecase "UC-14\nDelete Recipe" as UC14
+        usecase "UC-15\nDelete Comment" as UC15
+        usecase "UC-16\nView Members" as UC16
+        usecase "UC-17\nInvite Member" as UC17
+    }
+
+    package "Ownership" #F3E5F5 {
+        usecase "UC-18\nChange Member Role" as UC18
+        usecase "UC-19\nCreate Tenant" as UC19
+    }
+}
+
+' ── Anonymous ──
+Anon --> UC01
+Anon --> UC02
+Anon --> UC03
+Anon --> UC04
+Anon --> UC05
+
+' ── Viewer ──
+Viewer --> UC06
+Viewer --> UC07
+Viewer --> UC09
+
+' ── Editor ──
+Editor --> UC10
+Editor --> UC11
+Editor --> UC12
+Editor --> UC20
+
+' ── Admin ──
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+
+' ── Owner ──
+Owner --> UC18
+Owner --> UC19
+
+' ── Relationships ──
+UC07 ..> UC08 : <<extends>>
+UC10 ..> UC12 : <<includes>>
+UC11 ..> UC12 : <<includes>>
+UC13 ..> UC11 : <<extends>>
+UC04 ..> UC01 : <<extends>>
+UC20 ..> UC01 : <<extends>>
+
+' ── External ──
+Google --> UC07
+
+@enduml

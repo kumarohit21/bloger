@@ -1,0 +1,104 @@
+@startuml er-diagram
+!theme plain
+skinparam linetype ortho
+title Good Table — Entity Relationship Diagram
+
+entity "Tenant" as tenant #FFECB3 {
+    * _id : ObjectId <<PK>>
+    --
+    * name : String
+    * slug : String <<unique>>
+    description : String
+    logoUrl : String
+    settings.allowPublicComments : Boolean
+    settings.recipesPerPage : Number
+    createdAt : Date
+    updatedAt : Date
+}
+
+entity "User" as user #E3F2FD {
+    * _id : ObjectId <<PK>>
+    --
+    username : String <<unique sparse>>
+    email : String <<unique sparse>>
+    passwordHash : String
+    googleId : String <<unique sparse>>
+    displayName : String
+    avatarUrl : String
+    bio : String
+    createdAt : Date
+    updatedAt : Date
+}
+
+entity "Membership" as membership #E8F5E9 {
+    (embedded in User.tenants[])
+    --
+    * tenant : ObjectId <<FK → Tenant>>
+    * role : enum [owner|admin|editor|viewer]
+}
+
+entity "Recipe" as recipe #FFF3E0 {
+    * _id : ObjectId <<PK>>
+    --
+    * tenant : ObjectId <<FK → Tenant>>
+    * author : ObjectId <<FK → User>>
+    * title : String
+    * slug : String <<unique per tenant>>
+    summary : String
+    body : String (rich HTML)
+    ingredients : String
+    steps : String
+    cookTime : String
+    servings : String
+    tags : String
+    imageUrl : String
+    youtubeUrl : String
+    published : Boolean
+    createdAt : Date
+    updatedAt : Date
+}
+
+entity "Comment" as comment #FCE4EC {
+    * _id : ObjectId <<PK>>
+    --
+    * recipe : ObjectId <<FK → Recipe>>
+    user : ObjectId <<FK → User>> (nullable)
+    name : String
+    email : String
+    * body : String
+    createdAt : Date
+    updatedAt : Date
+}
+
+entity "Session" as session #EFEBE9 {
+    * _id : String <<PK>>
+    --
+    session : JSON
+    expires : Date <<TTL index>>
+}
+
+' ── Relationships ──
+tenant ||--o{ recipe : "owns (1:N)"
+tenant ||--o{ membership : "has members (1:N)"
+
+user ||--o{ membership : "belongs to tenants (1:N)"
+user ||--o{ recipe : "authors (1:N)"
+user ||--o{ comment : "writes (1:N, nullable)"
+
+recipe ||--o{ comment : "has (1:N)"
+
+note right of membership
+  **Embedded sub-document**
+  inside User.tenants[]
+  Links User ↔ Tenant with a role.
+  This is the multi-tenancy pivot.
+end note
+
+note bottom of recipe
+  **Full-Text Search Index**
+  Weighted: title(10), tags(5),
+  summary(3), ingredients(2),
+  steps(1), body(1)
+end note
+
+@enduml

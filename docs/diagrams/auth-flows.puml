@@ -1,0 +1,82 @@
+@startuml auth-flows
+!theme plain
+title Authentication Flows — Activity Diagram
+
+|Browser|
+start
+:User clicks Login;
+
+if (Which auth method?) then (Password)
+
+    |Browser|
+    :Enter username + password;
+    :POST /api/auth/login;
+
+    |Server|
+    :Lookup User by username;
+    if (User found?) then (yes)
+        :bcrypt.compareSync(password, hash);
+        if (Password valid?) then (yes)
+            :req.login(user);
+            :Create session in MongoDB;
+            :Set connect.sid cookie;
+            :Return { id, username, role, tenants };
+            |Browser|
+            :Store user state;
+            :Navigate to /#admin;
+        else (no)
+            :Return 401 "Invalid credentials";
+            |Browser|
+            :Show error message;
+        endif
+    else (no)
+        :Return 401 "Invalid credentials";
+        |Browser|
+        :Show error message;
+    endif
+
+else (Google OAuth)
+
+    |Browser|
+    :GET /auth/google;
+
+    |Server|
+    if (Google configured?) then (yes)
+        :Redirect to Google consent;
+        |Google|
+        :User grants consent;
+        :Redirect to /auth/google/callback;
+        |Server|
+        :Receive profile + email;
+
+        if (User with googleId exists?) then (yes)
+            :Login existing user;
+        else (no)
+            if (User with same email exists?) then (yes)
+                :Link Google ID to existing user;
+                :Update displayName, avatarUrl;
+            else (no)
+                :Create new User;
+                :Assign to "default" tenant as viewer;
+            endif
+        endif
+
+        :req.login(user);
+        :Create session in MongoDB;
+        :Redirect to /#admin;
+
+        |Browser|
+        :Load /#admin;
+        :GET /api/auth/me;
+        :Store user state;
+
+    else (no)
+        :Redirect to /#admin?error=google-not-configured;
+        |Browser|
+        :Show error;
+    endif
+endif
+
+stop
+
+@enduml

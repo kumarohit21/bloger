@@ -1,0 +1,78 @@
+@startuml rbac
+!theme plain
+skinparam backgroundColor #FEFEFE
+title Role-Based Access Control — Permission Matrix
+
+' ── Role Hierarchy ──
+rectangle "Role Hierarchy" #F5F5F5 {
+    rectangle "**Owner** (Level 4)\nFull control" as Owner #FFCDD2
+    rectangle "**Admin** (Level 3)\nContent + members" as Admin #FFE0B2
+    rectangle "**Editor** (Level 2)\nContent creation" as Editor #C8E6C9
+    rectangle "**Viewer** (Level 1)\nRead + comment" as Viewer #BBDEFB
+    rectangle "**Anonymous** (Level 0)\nPublic read" as Anon #F5F5F5
+
+    Owner -down-> Admin : inherits
+    Admin -down-> Editor : inherits
+    Editor -down-> Viewer : inherits
+    Viewer -down-> Anon : inherits
+}
+
+' ── Permission Groups ──
+rectangle "Permission Enforcement" #FFFDE7 {
+
+    rectangle "No Auth Required" #E8F5E9 {
+        usecase "Browse published\nrecipes" as P1
+        usecase "View recipe detail" as P2
+        usecase "Full-text search" as P3
+        usecase "RSS / Sitemap" as P4
+        usecase "Post anonymous\ncomment" as P5
+    }
+
+    rectangle "requireAuth" #E3F2FD {
+        usecase "View own tenants" as P6
+        usecase "Create tenant" as P7
+    }
+
+    rectangle "requireRole('editor')" #C8E6C9 {
+        usecase "Create recipe" as P8
+        usecase "Edit own recipe" as P9
+        usecase "Upload image" as P10
+        usecase "View drafts" as P11
+    }
+
+    rectangle "requireRole('admin')" #FFE0B2 {
+        usecase "Edit any recipe" as P12
+        usecase "Delete recipe" as P13
+        usecase "Delete comment" as P14
+        usecase "View members" as P15
+        usecase "Invite member" as P16
+    }
+
+    rectangle "requireRole('owner')" #FFCDD2 {
+        usecase "Change member\nroles" as P17
+    }
+}
+
+Anon --> P1
+Anon --> P2
+Anon --> P3
+Anon --> P4
+Anon --> P5
+
+Viewer --> P6
+Viewer --> P7
+
+Editor --> P8
+Editor --> P9
+Editor --> P10
+Editor --> P11
+
+Admin --> P12
+Admin --> P13
+Admin --> P14
+Admin --> P15
+Admin --> P16
+
+Owner --> P17
+
+@enduml

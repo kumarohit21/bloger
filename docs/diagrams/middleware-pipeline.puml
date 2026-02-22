@@ -1,0 +1,61 @@
+@startuml middleware-pipeline
+!theme plain
+title Request Processing Pipeline — Sequence Diagram
+
+participant "Browser" as B
+participant "Express" as E
+participant "express-session\n+ connect-mongo" as S
+participant "Passport\ndeserializeUser" as P
+participant "Tenant\nMiddleware" as T
+participant "RBAC\nMiddleware" as R
+participant "Route\nHandler" as H
+participant "MongoDB" as DB
+
+B -> E : HTTP Request + session cookie
+activate E
+
+E -> S : Load session from MongoDB
+activate S
+S -> DB : Find session by sid
+DB --> S : Session data
+S -> P : req.session.passport.user (userId)
+deactivate S
+activate P
+
+P -> DB : User.findById(userId)\n.populate('tenants.tenant')
+DB --> P : User document (with populated tenants)
+P --> E : req.user = hydrated User
+deactivate P
+
+E -> T : tenantMiddleware(req, res, next)
+activate T
+note right of T
+  Resolution order:
+  1. X-Tenant-Id header
+  2. ?tenant query param
+  3. user.tenants[0].tenant
+  4. "default" tenant
+end note
+T -> DB : Tenant.findById() or\nTenant.findOne({slug})
+DB --> T : Tenant document
+T --> E : req.tenantId, req.tenant set
+deactivate T
+
+E -> R : requireRole('editor')(req, res, next)
+activate R
+R -> R : user.hasRole(tenantId, 'editor')\nhierarchy: owner(4) > admin(3)\n> editor(2) > viewer(1)
+
+alt Role sufficient
+    R -> H : next()
+    activate H
+    H -> DB : Mongoose query\n(scoped by tenant)
+    DB --> H : Results
+    H --> B : 200 JSON Response
+    deactivate H
+else Insufficient role
+    R --> B : 403 { error: "Requires at least 'editor' role." }
+end
+deactivate R
+deactivate E
+
+@enduml
