@@ -9,7 +9,7 @@ from storage import create_storage
 
 router = APIRouter(prefix="/api/uploads", tags=["uploads"])
 
-_editor_dep = require_role("editor")
+_admin_dep = require_role("admin")
 
 _storage = None
 
@@ -24,7 +24,7 @@ def _get_storage():
 @router.post("", response_model=UploadOut)
 async def upload_image(
     image: UploadFile = File(...),
-    _user: User = Depends(_editor_dep),
+    _user: User = Depends(_admin_dep),
 ):
     if not image.content_type or not image.content_type.startswith("image/"):
         raise HTTPException(400, "Only image uploads are allowed.")

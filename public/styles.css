@@ -1429,9 +1429,7 @@ footer a {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.role-owner { background: #fde68a; color: #92400e; }
 .role-admin { background: #c7d2fe; color: #3730a3; }
-.role-editor { background: #bbf7d0; color: #166534; }
 .role-viewer { background: #e5e7eb; color: #374151; }
 
 /* ── User Info in Dashboard ────────────────────── */
@@ -1470,36 +1468,4 @@ footer a {
   font-size: 1.1rem;
 }
 
-/* ── Invite Form ───────────────────────────────── */
-.invite-form {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-.invite-form input[type="email"] {
-  flex: 1;
-  min-width: 180px;
-  padding: 8px 12px;
-  border: 1px solid rgba(45, 36, 32, 0.2);
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.invite-form select {
-  padding: 8px 12px;
-  border: 1px solid rgba(45, 36, 32, 0.2);
-  border-radius: 6px;
-  font-size: 0.9rem;
-  background: #fff;
-}
 
-.member-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.member-email {
-  font-size: 0.8rem;
-  color: rgba(45, 36, 32, 0.5);
-}

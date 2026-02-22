@@ -13,63 +13,18 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class MembershipOut(BaseModel):
-    tenant: Any  # ObjectId serialised as str
-    role: str
-
-
 class UserOut(BaseModel):
     id: str
     username: Optional[str] = None
     displayName: str = ""
     email: Optional[str] = None
     avatarUrl: str = ""
-    role: Optional[str] = None
-    tenants: List[MembershipOut] = []
+    role: str = "viewer"
     googleLinked: bool = False
 
 
 class GoogleEnabledOut(BaseModel):
     enabled: bool
-
-
-# ── Tenant ───────────────────────────────────────
-
-class TenantCreate(BaseModel):
-    name: str
-
-
-class TenantOut(BaseModel):
-    id: str
-    name: str
-    slug: str
-    role: str
-
-
-# ── Members ──────────────────────────────────────
-
-class MemberOut(BaseModel):
-    id: str
-    username: Optional[str] = None
-    email: Optional[str] = None
-    displayName: str = ""
-    avatarUrl: str = ""
-    role: Optional[str] = None
-
-
-class InviteRequest(BaseModel):
-    email: str
-    role: Optional[str] = "viewer"
-
-
-class InviteOut(BaseModel):
-    id: str
-    email: str
-    role: str
-
-
-class UpdateRoleRequest(BaseModel):
-    role: str
 
 
 # ── Recipe ───────────────────────────────────────
@@ -109,7 +64,6 @@ class RecipeOut(BaseModel):
     created_at: int = 0
     updated_at: int = 0
     author: Any = None
-    tenant: Any = None
 
 
 class RecipeListOut(BaseModel):

@@ -1,8 +1,5 @@
 """
 CultureVector Recipe Blog — FastAPI backend.
-
-Drop-in replacement for the Node.js/Express server.
-Uses the same MongoDB database & collections, same API contract.
 """
 
 import os
@@ -19,8 +16,6 @@ from database import connect_db, close_db, seed_admin
 
 # Route modules
 from routes.auth_routes import router as auth_router, google_router
-from routes.tenant_routes import router as tenant_router
-from routes.member_routes import router as member_router
 from routes.recipe_routes import router as recipe_router
 from routes.search_routes import router as search_router
 from routes.comment_routes import router as comment_router
@@ -62,8 +57,6 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(google_router)
-app.include_router(tenant_router)
-app.include_router(member_router)
 app.include_router(recipe_router)
 app.include_router(search_router)
 app.include_router(comment_router)

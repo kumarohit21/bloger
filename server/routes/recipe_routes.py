@@ -1,4 +1,4 @@
-"""Recipe CRUD + search routes."""
+"""Recipe CRUD routes."""
 
 import re
 import secrets
@@ -9,14 +9,10 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from dependencies import (
-    get_current_user,
     get_current_user_optional,
     require_role,
-    resolve_tenant,
-    resolve_tenant_id,
 )
 from models.recipe import Recipe
-from models.tenant import Tenant
 from models.user import User
 from schemas.schemas import (
     OkOut,
@@ -25,12 +21,10 @@ from schemas.schemas import (
     RecipeListOut,
     RecipeOut,
     RecipeUpdate,
-    SearchResultOut,
 )
 
 router = APIRouter(prefix="/api/recipes", tags=["recipes"])
 
-_editor_dep = require_role("editor")
 _admin_dep = require_role("admin")
 
 
@@ -46,21 +40,17 @@ def _nanoid(size: int = 4) -> str:
     return secrets.token_hex(size // 2 + 1)[:size]
 
 
-async def _ensure_unique_slug(tenant_id: PydanticObjectId, base_slug: str) -> str:
+async def _ensure_unique_slug(base_slug: str) -> str:
     slug = base_slug
-    existing = await Recipe.find_one(
-        Recipe.tenant == tenant_id, Recipe.slug == slug
-    )
+    existing = await Recipe.find_one(Recipe.slug == slug)
     while existing:
         slug = f"{base_slug}-{_nanoid(4)}"
-        existing = await Recipe.find_one(
-            Recipe.tenant == tenant_id, Recipe.slug == slug
-        )
+        existing = await Recipe.find_one(Recipe.slug == slug)
     return slug
 
 
 def _recipe_to_json(r: Recipe) -> dict:
-    """Convert Recipe document to frontend-compatible dict (snake_case keys)."""
+    """Convert Recipe document to frontend-compatible dict."""
     created = int(r.created_at.timestamp() * 1000) if r.created_at else 0
     updated = int(r.updated_at.timestamp() * 1000) if r.updated_at else 0
     return {
@@ -80,7 +70,6 @@ def _recipe_to_json(r: Recipe) -> dict:
         "created_at": created,
         "updated_at": updated,
         "author": str(r.author) if r.author else None,
-        "tenant": str(r.tenant) if r.tenant else None,
     }
 
 
@@ -93,14 +82,12 @@ async def list_recipes(
     tag: Optional[str] = Query(default=None),
     all: Optional[str] = Query(default=None),
     user: Optional[User] = Depends(get_current_user_optional),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
-    tenant_id = tenant.id if tenant else None
-    is_privileged = user and tenant_id and user.has_role(tenant_id, "editor")
+    is_privileged = user and user.has_role("admin")
     show_all = is_privileged and all == "1"
 
     skip = (page - 1) * per
-    filt: dict = {"tenant": tenant_id}
+    filt: dict = {}
     if not show_all:
         filt["published"] = True
     if tag:
@@ -129,14 +116,10 @@ async def list_recipes(
 async def get_recipe(
     slug: str,
     user: Optional[User] = Depends(get_current_user_optional),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
-    tenant_id = tenant.id if tenant else None
-    is_privileged = user and tenant_id and user.has_role(tenant_id, "editor")
+    is_privileged = user and user.has_role("admin")
 
-    recipe = await Recipe.find_one(
-        Recipe.tenant == tenant_id, Recipe.slug == slug
-    )
+    recipe = await Recipe.find_one(Recipe.slug == slug)
     if not recipe:
         raise HTTPException(404, "Recipe not found.")
     if not recipe.published and not is_privileged:
@@ -150,18 +133,15 @@ async def get_recipe(
 @router.post("", response_model=RecipeCreatedOut)
 async def create_recipe(
     body: RecipeCreate,
-    user: User = Depends(_editor_dep),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
+    user: User = Depends(_admin_dep),
 ):
-    tenant_id = tenant.id if tenant else None
     if not body.title or not body.summary:
         raise HTTPException(400, "Title and summary are required.")
 
     base_slug = _slugify(body.title) or _nanoid(6)
-    slug = await _ensure_unique_slug(tenant_id, base_slug)
+    slug = await _ensure_unique_slug(base_slug)
 
     recipe = Recipe(
-        tenant=tenant_id,
         author=user.id,
         title=body.title.strip(),
         slug=slug,
@@ -187,20 +167,11 @@ async def create_recipe(
 async def update_recipe(
     recipe_id: str,
     body: RecipeUpdate,
-    user: User = Depends(_editor_dep),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
+    user: User = Depends(_admin_dep),
 ):
-    tenant_id = tenant.id if tenant else None
-    recipe = await Recipe.find_one(
-        Recipe.id == PydanticObjectId(recipe_id), Recipe.tenant == tenant_id
-    )
+    recipe = await Recipe.get(PydanticObjectId(recipe_id))
     if not recipe:
         raise HTTPException(404, "Recipe not found.")
-
-    # Editors can only edit their own; admins/owners can edit any
-    is_admin = user.has_role(tenant_id, "admin")
-    if not is_admin and str(recipe.author) != str(user.id):
-        raise HTTPException(403, "You can only edit your own recipes.")
 
     if not body.title or not body.summary:
         raise HTTPException(400, "Title and summary are required.")
@@ -228,13 +199,11 @@ async def update_recipe(
 async def delete_recipe(
     recipe_id: str,
     _user: User = Depends(_admin_dep),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
     from models.comment import Comment
 
-    tenant_id = tenant.id if tenant else None
     rid = PydanticObjectId(recipe_id)
 
-    await Recipe.find(Recipe.id == rid, Recipe.tenant == tenant_id).delete()
+    await Recipe.find(Recipe.id == rid).delete()
     await Comment.find(Comment.recipe == rid).delete()
     return OkOut()

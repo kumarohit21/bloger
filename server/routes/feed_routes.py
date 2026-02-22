@@ -1,30 +1,22 @@
 """RSS and Sitemap feed routes."""
 
-from typing import Optional
 from xml.sax.saxutils import escape
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from starlette.responses import Response as StarletteResponse
 
 from config import settings
-from dependencies import get_current_user_optional, resolve_tenant
 from models.recipe import Recipe
-from models.tenant import Tenant
-from models.user import User
 
 router = APIRouter(tags=["feeds"])
 
 
 @router.get("/rss.xml")
-async def rss_feed(
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
-):
-    tenant_id = tenant.id if tenant else None
-    tenant_name = tenant.name if tenant else "Good Table"
+async def rss_feed():
     site_url = settings.site_url
 
     recipes = (
-        await Recipe.find(Recipe.tenant == tenant_id, Recipe.published == True)
+        await Recipe.find(Recipe.published == True)
         .sort("-created_at")
         .limit(20)
         .to_list()
@@ -50,7 +42,7 @@ async def rss_feed(
     rss = f"""<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>{escape(tenant_name)} Recipe Blog</title>
+  <title>CultureVector Recipe Blog</title>
   <link>{site_url}</link>
   <description>Kitchen notes, plated with care.</description>
   <language>en</language>
@@ -64,14 +56,11 @@ async def rss_feed(
 
 
 @router.get("/sitemap.xml")
-async def sitemap(
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
-):
-    tenant_id = tenant.id if tenant else None
+async def sitemap():
     site_url = settings.site_url
 
     recipes = (
-        await Recipe.find(Recipe.tenant == tenant_id, Recipe.published == True)
+        await Recipe.find(Recipe.published == True)
         .sort("-updated_at")
         .to_list()
     )

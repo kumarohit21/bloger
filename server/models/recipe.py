@@ -8,9 +8,8 @@ from pydantic import Field
 
 
 class Recipe(Document):
-    """A blog-style recipe article scoped to a tenant."""
+    """A blog-style recipe article."""
 
-    tenant: PydanticObjectId
     author: PydanticObjectId
     title: str
     slug: str

@@ -4,7 +4,6 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
 
 from config import settings
-from models.tenant import Tenant
 from models.user import User
 from models.recipe import Recipe
 from models.comment import Comment
@@ -21,11 +20,11 @@ async def connect_db() -> AsyncIOMotorClient:
 
     await init_beanie(
         database=db,
-        document_models=[Tenant, User, Recipe, Comment],
+        document_models=[User, Recipe, Comment],
         allow_index_dropping=True,
     )
 
-    # Ensure required indexes (Mongoose normally creates these)
+    # Ensure required indexes
     recipes_col = db["recipes"]
     existing = await recipes_col.index_information()
 
@@ -47,20 +46,26 @@ async def connect_db() -> AsyncIOMotorClient:
         )
         print("Created text search index on recipes")
 
-    # Compound unique: slug per tenant
-    if "tenant_1_slug_1" not in existing:
+    # Unique slug index
+    if "slug_1" not in existing:
         await recipes_col.create_index(
-            [("tenant", 1), ("slug", 1)],
+            [("slug", 1)],
             unique=True,
-            name="tenant_1_slug_1",
+            name="slug_1",
         )
 
     # Listing index
-    if "tenant_1_published_1_createdAt_-1" not in existing:
+    if "published_1_createdAt_-1" not in existing:
         await recipes_col.create_index(
-            [("tenant", 1), ("published", 1), ("createdAt", -1)],
-            name="tenant_1_published_1_createdAt_-1",
+            [("published", 1), ("createdAt", -1)],
+            name="published_1_createdAt_-1",
         )
+
+    # Drop old tenant-based indexes if they exist
+    for old_idx in ["tenant_1_slug_1", "tenant_1_published_1_createdAt_-1"]:
+        if old_idx in existing:
+            await recipes_col.drop_index(old_idx)
+            print(f"Dropped legacy index: {old_idx}")
 
     print(f"Connected to MongoDB: {settings.mongo_uri}")
     return _client
@@ -74,27 +79,19 @@ async def close_db() -> None:
 
 
 async def seed_admin() -> None:
-    """Ensure a default tenant and admin user exist (idempotent)."""
-    # Default tenant
-    tenant = await Tenant.find_one(Tenant.slug == "default")
-    if not tenant:
-        tenant = Tenant(name="Default", slug="default")
-        await tenant.insert()
-        print("Created default tenant")
-
-    # Admin user
+    """Ensure an admin user exists (idempotent)."""
     admin = await User.find_one(User.username == settings.admin_user)
     if not admin:
         admin = User(
             username=settings.admin_user,
             display_name=settings.admin_user.capitalize(),
-            tenants=[{"tenant": tenant.id, "role": "owner"}],
+            role="admin",
         )
         admin.set_password(settings.admin_password)
         await admin.insert()
         print(f"Created admin user: {settings.admin_user}")
     else:
-        # Make sure admin is owner of default tenant
-        if not admin.role_in(tenant.id):
-            admin.tenants.append({"tenant": tenant.id, "role": "owner"})
+        # Ensure existing admin has admin role
+        if admin.role != "admin":
+            admin.role = "admin"
             await admin.save()

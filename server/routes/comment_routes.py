@@ -7,7 +7,7 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Path
 
 from dependencies import (
-    get_current_user_optional,
+    get_current_user,
     require_role,
 )
 from models.comment import Comment
@@ -39,27 +39,20 @@ async def list_comments(recipe_id: str = Path(...)):
 async def create_comment(
     body: CommentCreate,
     recipe_id: str = Path(...),
-    user: Optional[User] = Depends(get_current_user_optional),
+    user: User = Depends(get_current_user),
 ):
+    """Post a comment. Requires a logged-in user (Google or local auth)."""
     if not body.body:
         raise HTTPException(400, "Comment body is required.")
 
     rid = PydanticObjectId(recipe_id)
 
-    name = body.name
-    if not name:
-        if user:
-            name = user.display_name or user.username or "Anonymous"
-        else:
-            name = "Anonymous"
-
-    email = body.email or ""
-    if not email and user:
-        email = user.email or ""
+    name = user.display_name or user.username or "User"
+    email = user.email or ""
 
     comment = Comment(
         recipe=rid,
-        user=user.id if user else None,
+        user=user.id,
         name=name,
         email=email,
         body=body.body,

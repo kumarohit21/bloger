@@ -1,10 +1,10 @@
-/* Good Table SPA — Multi-tenant with Google OAuth & Roles */
+/* Good Table SPA — Personal Recipe Blog with Google OAuth & Roles */
 var $ = function(id) { return document.getElementById(id); };
 
 var PAGES = ['home', 'recipes', 'search', 'recipe', 'admin'];
 
 /* Role hierarchy helper */
-var ROLE_LEVELS = { owner: 4, admin: 3, editor: 2, viewer: 1 };
+var ROLE_LEVELS = { admin: 2, viewer: 1 };
 function hasRole(userRole, requiredRole) {
   return (ROLE_LEVELS[userRole] || 0) >= (ROLE_LEVELS[requiredRole] || 0);
 }
@@ -239,7 +239,7 @@ var app = {
           '<h3>Comments (' + arr.length + ')</h3>' +
           (canComment
             ? '<form onsubmit="app.postComment(event)"><textarea name="content" placeholder="Share your thoughts&hellip;" required></textarea><button class="primary" type="submit">Post comment</button></form>'
-            : '<p class="login-prompt"><a href="#admin">Log in</a> to leave a comment.</p>') +
+            : '<p class="login-prompt"><a href="/auth/google">Sign in with Google</a> to leave a comment.</p>') +
           '<div class="comments-list">' + list + '</div>' +
         '</div>';
     }).catch(function(e) { console.error(e); });
@@ -328,13 +328,9 @@ var app = {
 
     // Build action buttons based on role
     var actions = '';
-    if (hasRole(role, 'editor')) {
-      actions += '<button class="primary" onclick="app.renderEditor()">+ New recipe</button>';
-      actions += '<button class="ghost" onclick="app.renderManage()">My recipes</button>';
-    }
     if (hasRole(role, 'admin')) {
+      actions += '<button class="primary" onclick="app.renderEditor()">+ New recipe</button>';
       actions += '<button class="ghost" onclick="app.renderManage()">Manage all recipes</button>';
-      actions += '<button class="ghost" onclick="app.renderMembers()">Members</button>';
     }
 
     $('admin-content').innerHTML =
@@ -346,7 +342,7 @@ var app = {
           '<button class="ghost" onclick="app.logout()">Log out</button>' +
         '</div>' +
         (actions ? '<div style="display:flex;gap:12px;margin:18px 0;flex-wrap:wrap">' + actions + '</div>' : '') +
-        (role === 'viewer' ? '<p class="hint">You have <strong>viewer</strong> access. You can browse and comment on recipes. Contact an admin to get editor or admin access.</p>' : '') +
+        (role === 'viewer' ? '<p class="hint">You have <strong>viewer</strong> access. You can browse and comment on recipes.</p>' : '') +
         '<div id="admin-workspace"></div>' +
       '</div></div>';
   },
@@ -577,67 +573,6 @@ var app = {
     api('/api/recipes/' + id, { method: 'DELETE' }).then(function() {
       self.renderManage();
     }).catch(function() { alert('Delete failed.'); });
-  },
-
-  /* ── Members Management ─────────────────────── */
-  renderMembers: function() {
-    var ws = $('admin-workspace');
-    if (!ws) return;
-    var self = this;
-
-    api('/api/tenants').then(function(tenants) {
-      if (!tenants || !tenants.length) {
-        ws.innerHTML = '<p>No tenant found.</p>';
-        return;
-      }
-      var tenantId = tenants[0].id;
-      return api('/api/tenants/' + tenantId + '/members').then(function(members) {
-        var html = '<h4 style="margin-bottom:12px">Team Members</h4>';
-
-        /* Invite form */
-        html += '<form onsubmit="app.inviteMember(event)" class="invite-form">' +
-          '<input type="email" name="email" placeholder="Email to invite" required />' +
-          '<select name="role"><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>' +
-          '<button class="primary" type="submit">Invite</button>' +
-        '</form>';
-        html += '<p class="hint" id="invite-hint"></p>';
-
-        html += '<div class="manage-list">';
-        members.forEach(function(m) {
-          html += '<div class="manage-row">' +
-            '<div class="member-info">' +
-              '<strong>' + esc(m.displayName || m.username || m.email || 'Unknown') + '</strong>' +
-              (m.email ? ' <span class="member-email">' + esc(m.email) + '</span>' : '') +
-            '</div>' +
-            '<span class="role-badge role-' + m.role + '">' + m.role + '</span>' +
-          '</div>';
-        });
-        html += '</div>';
-        ws.innerHTML = html;
-      });
-    }).catch(function(e) { console.error(e); ws.innerHTML = '<p>Could not load members.</p>'; });
-  },
-
-  inviteMember: function(e) {
-    e.preventDefault();
-    var fd = new FormData(e.target);
-    var self = this;
-    api('/api/tenants').then(function(tenants) {
-      if (!tenants || !tenants.length) return;
-      var tenantId = tenants[0].id;
-      return api('/api/tenants/' + tenantId + '/invite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: fd.get('email'), role: fd.get('role') }),
-      });
-    }).then(function() {
-      var hint = $('invite-hint');
-      if (hint) { hint.textContent = 'Invitation sent!'; hint.style.color = '#2a7d2a'; }
-      self.renderMembers();
-    }).catch(function(err) {
-      var hint = $('invite-hint');
-      if (hint) { hint.textContent = 'Failed: ' + (err.message || 'Unknown error'); hint.style.color = '#c0392b'; }
-    });
   },
 
   /* ── Auth ───────────────────────────────────── */

@@ -6,7 +6,7 @@
         <mxCell id="1" parent="0" />
 
         <!-- ══════════ TITLE ══════════ -->
-        <mxCell id="title" value="&lt;b&gt;Good Table — System Architecture Diagram&lt;/b&gt;&lt;br&gt;Multi-Tenant Recipe Blog Platform" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=16;" vertex="1" parent="1">
+        <mxCell id="title" value="&lt;b&gt;CultureVector — System Architecture Diagram&lt;/b&gt;&lt;br&gt;Personal Recipe Blog" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=16;" vertex="1" parent="1">
           <mxGeometry x="500" y="20" width="420" height="50" as="geometry" />
         </mxCell>
 
@@ -36,7 +36,7 @@
         </mxCell>
 
         <!-- ══════════ APPLICATION TIER ══════════ -->
-        <mxCell id="app-group" value="APPLICATION TIER (Node.js 18 + Express 4.19)" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;rounded=1;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="app-group" value="APPLICATION TIER (Python 3.12 + FastAPI)" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;rounded=1;fontSize=13;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="80" y="290" width="880" height="370" as="geometry" />
         </mxCell>
 
@@ -45,50 +45,45 @@
           <mxGeometry x="20" y="40" width="840" height="70" as="geometry" />
         </mxCell>
 
-        <mxCell id="mw-session" value="express-session&#xa;+ connect-mongo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
+        <mxCell id="mw-session" value="itsdangerous&#xa;(session cookie)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
           <mxGeometry x="10" y="28" width="130" height="35" as="geometry" />
         </mxCell>
 
-        <mxCell id="mw-passport" value="Passport.js&#xa;(deserialize)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
+        <mxCell id="mw-passport" value="get_current_user&#xa;(dependency)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
           <mxGeometry x="160" y="28" width="120" height="35" as="geometry" />
         </mxCell>
 
-        <mxCell id="mw-tenant" value="Tenant Resolver&#xa;Middleware" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
+        <mxCell id="mw-rbac" value="require_role&#xa;(admin check)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
           <mxGeometry x="300" y="28" width="120" height="35" as="geometry" />
         </mxCell>
 
-        <mxCell id="mw-rbac" value="RBAC Middleware&#xa;(requireRole)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
-          <mxGeometry x="440" y="28" width="120" height="35" as="geometry" />
+        <mxCell id="mw-multer" value="FastAPI&#xa;UploadFile" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
+          <mxGeometry x="440" y="28" width="110" height="35" as="geometry" />
         </mxCell>
 
-        <mxCell id="mw-multer" value="Multer&#xa;(file upload)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
-          <mxGeometry x="580" y="28" width="110" height="35" as="geometry" />
-        </mxCell>
-
-        <mxCell id="mw-static" value="express.static&#xa;(public/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
+        <mxCell id="mw-static" value="StaticFiles&#xa;(public/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="mw-group">
           <mxGeometry x="710" y="28" width="110" height="35" as="geometry" />
         </mxCell>
 
         <!-- Arrow connectors in MW pipeline -->
         <mxCell id="mw-arr1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="mw-group" source="mw-session" target="mw-passport"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="mw-arr2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="mw-group" source="mw-passport" target="mw-tenant"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="mw-arr3" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="mw-group" source="mw-tenant" target="mw-rbac"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="mw-arr2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="mw-group" source="mw-passport" target="mw-rbac"><mxGeometry relative="1" as="geometry" /></mxCell>
 
         <!-- Auth Module -->
-        <mxCell id="auth-group" value="Auth Module (auth.js)" style="swimlane;startSize=22;fillColor=#e8f5e9;strokeColor=#82b366;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
+        <mxCell id="auth-group" value="Auth Module (auth.py)" style="swimlane;startSize=22;fillColor=#e8f5e9;strokeColor=#82b366;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
           <mxGeometry x="20" y="125" width="250" height="90" as="geometry" />
         </mxCell>
 
-        <mxCell id="auth-pwd" value="Password Auth&#xa;(bcryptjs 12 rounds)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="auth-group">
+        <mxCell id="auth-pwd" value="Password Auth&#xa;(passlib/bcrypt)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="auth-group">
           <mxGeometry x="10" y="30" width="110" height="50" as="geometry" />
         </mxCell>
 
-        <mxCell id="auth-google" value="Google OAuth 2.0&#xa;(passport-google-&#xa;oauth20)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="auth-group">
+        <mxCell id="auth-google" value="Google OAuth 2.0&#xa;(authlib)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="auth-group">
           <mxGeometry x="130" y="30" width="110" height="50" as="geometry" />
         </mxCell>
 
         <!-- Route Layer -->
-        <mxCell id="route-group" value="Route Layer (server.js — 584 lines)" style="swimlane;startSize=22;fillColor=#e3f2fd;strokeColor=#6c8ebf;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
+        <mxCell id="route-group" value="Route Layer (FastAPI Routers)" style="swimlane;startSize=22;fillColor=#e3f2fd;strokeColor=#6c8ebf;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
           <mxGeometry x="290" y="125" width="570" height="90" as="geometry" />
         </mxCell>
 
@@ -108,7 +103,7 @@
           <mxGeometry x="255" y="30" width="70" height="50" as="geometry" />
         </mxCell>
 
-        <mxCell id="rt-tenant" value="Tenant &amp;&#xa;Member&#xa;Routes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=9;shadow=1;" vertex="1" parent="route-group">
+        <mxCell id="rt-tenant" value="Feed&#xa;Routes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=9;shadow=1;" vertex="1" parent="route-group">
           <mxGeometry x="330" y="30" width="70" height="50" as="geometry" />
         </mxCell>
 
@@ -121,15 +116,15 @@
         </mxCell>
 
         <!-- Data Access Layer -->
-        <mxCell id="dal-group" value="Data Access Layer — Mongoose 8.14 ODM" style="swimlane;startSize=22;fillColor=#f3e5f5;strokeColor=#9673a6;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
+        <mxCell id="dal-group" value="Data Access Layer — Beanie ODM (async Motor)" style="swimlane;startSize=22;fillColor=#f3e5f5;strokeColor=#9673a6;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
           <mxGeometry x="20" y="230" width="540" height="80" as="geometry" />
         </mxCell>
 
-        <mxCell id="mod-tenant" value="Tenant&#xa;Model" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="dal-group">
+        <mxCell id="mod-tenant" value="User Model&#xa;(role field)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="dal-group">
           <mxGeometry x="15" y="30" width="100" height="40" as="geometry" />
         </mxCell>
 
-        <mxCell id="mod-user" value="User Model&#xa;(+ Membership&#xa;subdoc)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="dal-group">
+        <mxCell id="mod-user" value="Recipe Model&#xa;(+ FTS index)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="dal-group">
           <mxGeometry x="130" y="28" width="110" height="45" as="geometry" />
         </mxCell>
 
@@ -142,7 +137,7 @@
         </mxCell>
 
         <!-- Storage Layer -->
-        <mxCell id="storage-group" value="Storage Abstraction (storage.js)" style="swimlane;startSize=22;fillColor=#fce4ec;strokeColor=#b85450;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
+        <mxCell id="storage-group" value="Storage Abstraction (storage.py)" style="swimlane;startSize=22;fillColor=#fce4ec;strokeColor=#b85450;rounded=1;fontSize=11;fontStyle=1;" vertex="1" parent="app-group">
           <mxGeometry x="580" y="230" width="280" height="80" as="geometry" />
         </mxCell>
 
@@ -150,7 +145,7 @@
           <mxGeometry x="15" y="30" width="110" height="40" as="geometry" />
         </mxCell>
 
-        <mxCell id="store-s3" value="S3 Adapter&#xa;(@aws-sdk)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="storage-group">
+        <mxCell id="store-s3" value="S3 Adapter&#xa;(boto3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;shadow=1;" vertex="1" parent="storage-group">
           <mxGeometry x="145" y="30" width="110" height="40" as="geometry" />
         </mxCell>
 
@@ -163,7 +158,7 @@
           <mxGeometry x="20" y="40" width="130" height="80" as="geometry" />
         </mxCell>
 
-        <mxCell id="db-collections" value="&lt;b&gt;goodtable DB&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;• tenants&lt;br&gt;• users&lt;br&gt;• recipes (FTS index)&lt;br&gt;• comments&lt;br&gt;• sessions (TTL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;align=left;shadow=1;" vertex="1" parent="data-group">
+        <mxCell id="db-collections" value="&lt;b&gt;goodtable DB&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;• users&lt;br&gt;• recipes (FTS index)&lt;br&gt;• comments" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff;fontSize=10;align=left;shadow=1;" vertex="1" parent="data-group">
           <mxGeometry x="180" y="35" width="160" height="120" as="geometry" />
         </mxCell>
 
@@ -201,12 +196,12 @@
         </mxCell>
 
         <!-- Models → MongoDB -->
-        <mxCell id="conn3" value="Mongoose ODM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeWidth=2;strokeColor=#82b366;fontSize=10;" edge="1" parent="1" source="dal-group" target="mongo">
+        <mxCell id="conn3" value="Beanie ODM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeWidth=2;strokeColor=#82b366;fontSize=10;" edge="1" parent="1" source="dal-group" target="mongo">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
         <!-- Session → MongoDB -->
-        <mxCell id="conn4" value="connect-mongo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeWidth=1.5;strokeColor=#d6b656;dashed=1;fontSize=9;" edge="1" parent="1" source="mw-session" target="mongo">
+        <mxCell id="conn4" value="Motor (async)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeWidth=1.5;strokeColor=#d6b656;dashed=1;fontSize=9;" edge="1" parent="1" source="mw-session" target="mongo">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="50" y="340" />

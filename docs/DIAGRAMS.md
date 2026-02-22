@@ -1,4 +1,4 @@
-# Good Table — Diagram Gallery
+# CultureVector — Diagram Gallery
 
 All diagrams are rendered live from source files in [`docs/diagrams/`](diagrams/). Click any image to open the interactive editor.
 
@@ -150,28 +150,6 @@ To view/edit locally:
 |--------|------|
 | SVG (Kroki) | `https://kroki.io/plantuml/svg/https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/rbac.puml` |
 | PNG (PlantUML proxy) | `https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/rbac.puml&fmt=png` |
-
-</details>
-
----
-
-## 8. Multi-Tenancy Architecture (PlantUML)
-
-> **Source:** [`docs/diagrams/multitenancy.puml`](diagrams/multitenancy.puml)
-
-[![Open in PlantUML Editor](https://img.shields.io/badge/Open%20in-PlantUML%20Editor-blue?logo=uml)](https://www.plantuml.com/plantuml/uml/~h406573746172747F756D6C206D756C746974656E616E63790A)
-
-**Rendered diagram:**
-
-![Multi-Tenancy Diagram](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/multitenancy.puml&fmt=svg)
-
-<details>
-<summary>Alternative rendering links</summary>
-
-| Format | Link |
-|--------|------|
-| SVG (Kroki) | `https://kroki.io/plantuml/svg/https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/multitenancy.puml` |
-| PNG (PlantUML proxy) | `https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/multitenancy.puml&fmt=png` |
 
 </details>
 

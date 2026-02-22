@@ -1,10 +1,9 @@
 """
 Authentication & authorisation utilities.
 
-- Cookie-based session using itsdangerous signed cookies + MongoDB session store.
+- Cookie-based session using itsdangerous signed cookies.
 - Password auth via passlib bcrypt.
 - Google OAuth 2.0 via authlib.
-- RBAC dependency factories for FastAPI.
 """
 
 from datetime import datetime, timedelta
@@ -15,7 +14,6 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 from config import settings
 from models.user import User
-from models.tenant import Tenant
 
 # ── Session cookie signing ───────────────────────
 
@@ -43,7 +41,6 @@ async def handle_google_user(profile: dict) -> User:
     """
     Find-or-create a user from a Google profile dict.
     Keys expected: sub (google id), email, name, picture.
-    Mirrors the Node.js GoogleStrategy callback.
     """
     google_id = profile.get("sub") or profile.get("id")
     email = profile.get("email")
@@ -65,18 +62,13 @@ async def handle_google_user(profile: dict) -> User:
             await user.save()
 
     if not user:
-        # 3. Brand new user → viewer in default tenant
-        default_tenant = await Tenant.find_one(Tenant.slug == "default")
-        tenants = []
-        if default_tenant:
-            tenants = [{"tenant": default_tenant.id, "role": "viewer"}]
-
+        # 3. Brand new user → viewer role
         user = User(
             google_id=google_id,
             email=email,
             display_name=display_name,
             avatar_url=avatar_url,
-            tenants=tenants,
+            role="viewer",
         )
         await user.insert()
 

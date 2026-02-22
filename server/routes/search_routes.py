@@ -1,13 +1,11 @@
-"""Search route – mounted at /api/search (top-level, not under /api/recipes)."""
+"""Search route – mounted at /api/search."""
 
 from typing import Optional
 
-from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from dependencies import get_current_user_optional, resolve_tenant
+from dependencies import get_current_user_optional
 from models.recipe import Recipe
-from models.tenant import Tenant
 from models.user import User
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -33,7 +31,6 @@ def _recipe_to_json(r: Recipe) -> dict:
         "created_at": created,
         "updated_at": updated,
         "author": str(r.author) if r.author else None,
-        "tenant": str(r.tenant) if r.tenant else None,
     }
 
 
@@ -43,13 +40,11 @@ async def search(
     page: int = Query(default=1, ge=1),
     per: int = Query(default=10, ge=1, le=50),
     user: Optional[User] = Depends(get_current_user_optional),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
-    tenant_id = tenant.id if tenant else None
-    is_privileged = user and tenant_id and user.has_role(tenant_id, "editor")
+    is_privileged = user and user.has_role("admin")
 
     skip = (page - 1) * per
-    filt: dict = {"tenant": tenant_id, "$text": {"$search": q}}
+    filt: dict = {"$text": {"$search": q}}
     if not is_privileged:
         filt["published"] = True
 

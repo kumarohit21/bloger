@@ -15,12 +15,11 @@ if (Which auth method?) then (Password)
     |Server|
     :Lookup User by username;
     if (User found?) then (yes)
-        :bcrypt.compareSync(password, hash);
+        :bcrypt.verify(password, hash);
         if (Password valid?) then (yes)
-            :req.login(user);
-            :Create session in MongoDB;
-            :Set connect.sid cookie;
-            :Return { id, username, role, tenants };
+            :Create session token\n(itsdangerous);
+            :Set session cookie;
+            :Return { id, username, role };
             |Browser|
             :Store user state;
             :Navigate to /#admin;
@@ -57,12 +56,12 @@ else (Google OAuth)
                 :Update displayName, avatarUrl;
             else (no)
                 :Create new User;
-                :Assign to "default" tenant as viewer;
+                :Set role = "viewer";
             endif
         endif
 
-        :req.login(user);
-        :Create session in MongoDB;
+        :Create session token\n(itsdangerous);
+        :Set session cookie;
         :Redirect to /#admin;
 
         |Browser|

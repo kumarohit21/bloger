@@ -1,6 +1,6 @@
-# Good Table Recipe Blog
+# CultureVector — Personal Recipe Blog
 
-A Medium-like recipe blog platform built with **Python**, **FastAPI**, **MongoDB**, and a responsive vanilla JS frontend. Features multi-tenancy, role-based access, Google OAuth, full-text search, rich-text editing, comments, RSS feeds, and optional S3 storage.
+A Medium-like personal recipe blog built with **Python**, **FastAPI**, **MongoDB**, and a responsive vanilla JS frontend. Features role-based access (admin / viewer), Google OAuth, full-text search, rich-text editing, authenticated comments, RSS feeds, and optional S3 storage.
 
 ## ✨ Features
 
@@ -9,19 +9,18 @@ A Medium-like recipe blog platform built with **Python**, **FastAPI**, **MongoDB
 - **Draft Management** — Save drafts and publish when ready
 - **Image Uploads** — Local filesystem or S3-compatible cloud storage (AWS S3, R2, MinIO)
 
-### Multi-Tenant & Roles
-- **Multi-Tenancy** — Multiple independent blogs on a single deployment
-- **Role Hierarchy** — Owner → Admin → Editor → Viewer with granular permissions
-- **Team Invites** — Owners and admins can invite members with specific roles
+### Roles & Permissions
+- **Admin** — Full CRUD on recipes, image uploads, comment moderation, draft management
+- **Viewer** — Browse published recipes, search, leave comments (requires Google sign-in)
 
 ### Authentication
 - **Password Login** — bcrypt-hashed passwords with signed cookie sessions
 - **Google OAuth 2.0** — Social login with automatic account linking
-- **Session Management** — Secure, signed session cookies stored in MongoDB
+- **Session Management** — Secure, signed session cookies (itsdangerous) with 7-day expiry
 
 ### Discovery & Engagement
 - **Full-Text Search** — Weighted MongoDB text search across title, tags, summary, ingredients, and body
-- **Comments** — Readers can comment on published recipes
+- **Authenticated Comments** — Readers sign in with Google to leave comments
 - **Tags & Pagination** — Organize and browse recipes efficiently
 - **RSS Feed** — `/rss.xml` for subscribers
 - **Sitemap** — `/sitemap.xml` for search engines
@@ -73,14 +72,14 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ### Admin Features
 1. **Log In** — Use credentials from `.env` to access admin mode
 2. **Create Recipe** — Rich text editor with image uploads, YouTube embeds, tags
-3. **Manage** — Edit, publish/unpublish, or delete recipes
-4. **Team** — Invite editors and admins to your tenant
+3. **Manage** — Edit, publish/unpublish, or delete any recipe
+4. **Moderate** — Delete inappropriate comments
 
 ### Visitor Features
 1. **Browse** — View all published recipes with pagination
 2. **Search** — Full-text search by ingredients, title, tags, or content
 3. **Read** — View full recipes with formatted rich text
-4. **Comment** — Leave comments on published recipes
+4. **Comment** — Sign in with Google to leave comments on published recipes
 
 ## 🔧 Configuration
 
@@ -117,16 +116,14 @@ Uses MongoDB 7 with automatic index creation on startup:
 ### Collections
 | Collection | Purpose |
 |-----------|---------|
-| `tenants` | Blog instances with name, slug, settings |
-| `users` | Accounts with password hashes, OAuth info, tenant memberships |
+| `users` | Accounts with password hashes, OAuth info, role (`admin` or `viewer`) |
 | `recipes` | Recipe content with title, body, ingredients, steps, metadata |
-| `comments` | Reader comments linked to recipes |
-| `sessions` | Authentication sessions |
+| `comments` | Authenticated reader comments linked to recipes and users |
 
 ### Key Indexes
 - `recipes` — Full-text search index (title×10, tags×5, summary×3, ingredients×2, steps×1, body×1)
-- `recipes` — Compound unique `(tenant, slug)`, listing `(tenant, published, createdAt)`
-- `tenants` — Unique `slug`
+- `recipes` — Unique `slug`, listing `(published, createdAt)`
+- `users` — Unique `username`, unique sparse `email`, unique sparse `googleId`
 
 ## 🛠️ Project Structure
 
@@ -136,31 +133,30 @@ Uses MongoDB 7 with automatic index creation on startup:
 │   ├── config.py              # Pydantic Settings (env vars)
 │   ├── database.py            # Motor/Beanie init, index creation, admin seeding
 │   ├── auth.py                # Session cookie signing, Google OAuth helpers
-│   ├── dependencies.py        # FastAPI Depends: auth, tenant resolution, RBAC
+│   ├── dependencies.py        # FastAPI Depends: auth checks, RBAC
 │   ├── storage.py             # Local / S3 file upload abstraction
 │   ├── requirements.txt       # Python dependencies
 │   ├── models/
-│   │   ├── tenant.py          # Tenant Beanie document
-│   │   ├── user.py            # User document with roles and password methods
+│   │   ├── user.py            # User document with role and password methods
 │   │   ├── recipe.py          # Recipe document
 │   │   └── comment.py         # Comment document
 │   ├── schemas/
 │   │   └── schemas.py         # Pydantic request/response models
 │   └── routes/
 │       ├── auth_routes.py     # Login, logout, /me, Google OAuth
-│       ├── recipe_routes.py   # CRUD recipes
-│       ├── comment_routes.py  # CRUD comments
+│       ├── recipe_routes.py   # CRUD recipes (admin only)
+│       ├── comment_routes.py  # List / create comments, delete (admin)
 │       ├── search_routes.py   # Full-text search
-│       ├── tenant_routes.py   # List/create tenants
-│       ├── member_routes.py   # Invite/manage team members
-│       ├── upload_routes.py   # Image upload
+│       ├── upload_routes.py   # Image upload (admin only)
 │       └── feed_routes.py     # RSS and sitemap
 ├── public/
 │   ├── index.html             # SPA shell
 │   ├── app.js                 # Frontend JavaScript (hash routing)
 │   └── styles.css             # Responsive CSS
 ├── docs/
-│   └── ARCHITECTURE.md        # Full architectural design document
+│   ├── ARCHITECTURE.md        # Full architectural design document
+│   ├── DIAGRAMS.md            # Diagram gallery
+│   └── diagrams/              # PlantUML and draw.io diagram sources
 ├── Dockerfile                 # Python 3.12 container
 ├── docker-compose.yml         # App + MongoDB
 └── .env.example               # Environment variable template
@@ -179,33 +175,23 @@ Authentication:
   GET  /auth/google                 # Start Google OAuth flow
   GET  /auth/google/callback        # Google OAuth callback
 
-Recipes:
+Recipes (admin only for write operations):
   GET    /api/recipes               # List recipes (paginated, filtered)
   GET    /api/recipes/:slug         # Get single recipe by slug
-  POST   /api/recipes               # Create recipe (editor+)
-  PUT    /api/recipes/:id           # Update recipe (editor+)
-  DELETE /api/recipes/:id           # Delete recipe (admin+)
+  POST   /api/recipes               # Create recipe (admin)
+  PUT    /api/recipes/:id           # Update recipe (admin)
+  DELETE /api/recipes/:id           # Delete recipe (admin)
 
 Search:
   GET  /api/search?q=term           # Full-text search
 
 Comments:
-  GET  /api/recipes/:id/comments    # List comments
-  POST /api/recipes/:id/comments    # Add comment
-  DELETE /api/recipes/:id/comments/:cid  # Delete comment (admin+)
-
-Tenants:
-  GET  /api/tenants                 # List user's tenants
-  POST /api/tenants                 # Create tenant
-
-Members:
-  GET    /api/tenants/:id/members          # List members (admin+)
-  POST   /api/tenants/:id/members/invite   # Invite member (admin+)
-  PUT    /api/tenants/:id/members/:uid     # Update role (owner)
-  DELETE /api/tenants/:id/members/:uid     # Remove member (admin+)
+  GET  /api/recipes/:id/comments        # List comments (public)
+  POST /api/recipes/:id/comments        # Add comment (requires sign-in)
+  DELETE /api/recipes/:id/comments/:cid # Delete comment (admin)
 
 Uploads:
-  POST /api/uploads                 # Upload image (editor+)
+  POST /api/uploads                 # Upload image (admin)
 
 Feeds:
   GET  /rss.xml                     # RSS 2.0 feed
@@ -223,6 +209,7 @@ docker compose up -d --build
 ### Production Checklist
 - [ ] Set strong `ADMIN_PASSWORD` and `SESSION_SECRET`
 - [ ] Configure `SITE_URL` for RSS/sitemap
+- [ ] Set up Google OAuth for reader comments
 - [ ] Set up S3 storage for images (optional)
 - [ ] Enable HTTPS via reverse proxy (nginx, Caddy, Traefik)
 - [ ] Regular MongoDB backups

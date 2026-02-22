@@ -17,9 +17,7 @@ from config import settings
 from dependencies import (
     get_current_user,
     get_current_user_optional,
-    resolve_tenant,
 )
-from models.tenant import Tenant
 from models.user import User
 from schemas.schemas import (
     ErrorOut,
@@ -52,23 +50,14 @@ def _get_oauth() -> OAuth:
 
 # ── Helper to build user response dict ──
 
-def _user_response(user: User, tenant: Optional[Tenant]) -> dict:
-    role = None
-    if tenant:
-        role = user.role_in(tenant.id)
-    if not role and user.tenants:
-        role = user.tenants[0].role
-
+def _user_response(user: User) -> dict:
     return {
         "id": str(user.id),
         "username": user.username or user.display_name,
         "displayName": user.display_name,
         "email": user.email,
         "avatarUrl": user.avatar_url,
-        "role": role,
-        "tenants": [
-            {"tenant": str(m.tenant), "role": m.role} for m in user.tenants
-        ],
+        "role": user.role,
         "googleLinked": bool(user.google_id),
     }
 
@@ -89,11 +78,10 @@ def _set_session_cookie(response: Response, user_id: str) -> None:
 @router.get("/me")
 async def me(
     user: Optional[User] = Depends(get_current_user_optional),
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
     if not user:
         return None
-    return _user_response(user, tenant)
+    return _user_response(user)
 
 
 # ── POST /api/auth/login ──
@@ -102,7 +90,6 @@ async def me(
 async def login(
     body: LoginRequest,
     response: Response,
-    tenant: Optional[Tenant] = Depends(resolve_tenant),
 ):
     if not body.username or not body.password:
         raise HTTPException(400, "Username and password required.")
@@ -114,7 +101,7 @@ async def login(
         raise HTTPException(401, "Invalid credentials.")
 
     _set_session_cookie(response, str(user.id))
-    return _user_response(user, tenant)
+    return _user_response(user)
 
 
 # ── POST /api/auth/logout ──

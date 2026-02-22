@@ -1,25 +1,18 @@
 """User model – Beanie Document for the 'users' collection."""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Optional
 
-from beanie import Document, PydanticObjectId
+from beanie import Document
 from passlib.hash import bcrypt as bcrypt_hash
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 
-ROLE_HIERARCHY = {"owner": 4, "admin": 3, "editor": 2, "viewer": 1}
-
-
-class Membership(BaseModel):
-    """Embedded sub-document: a user's role in one tenant."""
-
-    tenant: PydanticObjectId
-    role: str = "viewer"  # owner | admin | editor | viewer
+ROLE_HIERARCHY = {"admin": 2, "viewer": 1}
 
 
 class User(Document):
-    """Application user with multi-tenant memberships."""
+    """Application user with a single global role."""
 
     username: Optional[str] = None
     email: Optional[str] = None
@@ -28,7 +21,7 @@ class User(Document):
     display_name: str = Field(default="", alias="displayName")
     avatar_url: str = Field(default="", alias="avatarUrl")
     bio: str = ""
-    tenants: List[Membership] = Field(default_factory=list)
+    role: str = "viewer"  # admin | viewer
     created_at: datetime = Field(default_factory=datetime.utcnow, alias="createdAt")
     updated_at: datetime = Field(default_factory=datetime.utcnow, alias="updatedAt")
 
@@ -51,20 +44,9 @@ class User(Document):
 
     # ── Role helpers ──────────────────────────────
 
-    def role_in(self, tenant_id) -> Optional[str]:
-        """Return the user's role string for *tenant_id*, or None."""
-        target = str(tenant_id)
-        for m in self.tenants:
-            if str(m.tenant) == target:
-                return m.role
-        return None
-
-    def has_role(self, tenant_id, required_role: str) -> bool:
-        """True when user's role in *tenant_id* >= required_role."""
-        user_role = self.role_in(tenant_id)
-        if not user_role:
-            return False
-        return ROLE_HIERARCHY.get(user_role, 0) >= ROLE_HIERARCHY.get(
+    def has_role(self, required_role: str) -> bool:
+        """True when user's role >= required_role in the hierarchy."""
+        return ROLE_HIERARCHY.get(self.role, 0) >= ROLE_HIERARCHY.get(
             required_role, 0
         )
 
@@ -77,8 +59,6 @@ class User(Document):
             "displayName": self.display_name,
             "avatarUrl": self.avatar_url,
             "bio": self.bio,
+            "role": self.role,
             "googleId": bool(self.google_id),
-            "tenants": [
-                {"tenant": str(m.tenant), "role": m.role} for m in self.tenants
-            ],
         }
