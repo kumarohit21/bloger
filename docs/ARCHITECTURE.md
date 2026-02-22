@@ -26,6 +26,8 @@
 13. [Role-Based Access Control (RBAC)](#13-role-based-access-control-rbac)
 14. [Deployment Architecture](#14-deployment-architecture)
 
+> 🖼️ **[View All Diagrams Gallery →](DIAGRAMS.md)** — A standalone page with every diagram rendered, alternative rendering links, and embedding instructions.
+
 ---
 
 ## 1. Problem Statement
@@ -138,9 +140,16 @@ The following draw.io XML file can be imported directly into [app.diagrams.net](
 
 > **File:** [`docs/diagrams/system-architecture.drawio`](diagrams/system-architecture.drawio)
 
+[![Open in draw.io](https://img.shields.io/badge/Open%20in-draw.io-orange?logo=diagramsdotnet)](https://app.diagrams.net/?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkumarohit21%2Fbloger%2Fmain%2Fdocs%2Fdiagrams%2Fsystem-architecture.drawio)
+
+> **Embed (iframe):**
+> ```html
+> <iframe src="https://viewer.diagrams.net/?url=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/system-architecture.drawio" width="100%" height="600" frameborder="0"></iframe>
+> ```
+
 The diagram visualizes:
 - **Client Tier:** Browser SPA with Quill.js, DOMPurify, Hash Router
-- **Application Tier:** Express server with middleware pipeline (Session → Passport → Tenant Resolver → RBAC)
+- **Application Tier:** FastAPI server with dependency injection pipeline (Session → Auth → Tenant Resolver → RBAC)
 - **Data Tier:** MongoDB collections, session store, full-text search indexes
 - **Storage Tier:** Pluggable local / S3 file storage
 - **External Services:** Google OAuth 2.0, Unsplash CDN (images)
@@ -152,6 +161,11 @@ The diagram visualizes:
 ### 4.1 Layered Component Diagram
 
 > **File:** [`docs/diagrams/components.puml`](diagrams/components.puml)
+
+![Component Diagram](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/components.puml&fmt=svg)
+
+<details>
+<summary>📋 PlantUML source</summary>
 
 ```plantuml
 @startuml components
@@ -274,7 +288,16 @@ SPA ..> Unsplash : "image URLs"
 @enduml
 ```
 
+</details>
+
 ### 4.2 Middleware Pipeline (Sequence)
+
+> **File:** [`docs/diagrams/middleware-pipeline.puml`](diagrams/middleware-pipeline.puml)
+
+![Middleware Pipeline](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/middleware-pipeline.puml&fmt=svg)
+
+<details>
+<summary>📋 PlantUML source</summary>
 
 ```plantuml
 @startuml middleware-pipeline
@@ -312,6 +335,8 @@ end
 
 @enduml
 ```
+
+</details>
 
 ---
 
@@ -436,6 +461,11 @@ UC-20 View All Recipes (incl. drafts)
 
 > **File:** [`docs/diagrams/usecases.puml`](diagrams/usecases.puml)
 
+![Use Case Diagram](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/usecases.puml&fmt=svg)
+
+<details>
+<summary>📋 PlantUML source</summary>
+
 ```plantuml
 @startuml usecases
 !theme plain
@@ -540,7 +570,16 @@ Google --> UC07
 @enduml
 ```
 
+</details>
+
 ### 7.2 Authentication Use Case Detail
+
+> **File:** [`docs/diagrams/auth-flows.puml`](diagrams/auth-flows.puml)
+
+![Auth Flows](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/auth-flows.puml&fmt=svg)
+
+<details>
+<summary>📋 PlantUML source</summary>
 
 ```plantuml
 @startuml auth-usecase-detail
@@ -579,6 +618,8 @@ Step8 --> Step3
 
 @enduml
 ```
+
+</details>
 
 ---
 
@@ -699,6 +740,11 @@ Step8 --> Step3
 
 > **File:** [`docs/diagrams/er-diagram.puml`](diagrams/er-diagram.puml)
 
+![ER Diagram](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/er-diagram.puml&fmt=svg)
+
+<details>
+<summary>📋 PlantUML source</summary>
+
 ```plantuml
 @startuml er-diagram
 !theme plain
@@ -805,6 +851,8 @@ end note
 
 @enduml
 ```
+
+</details>
 
 ### 9.1 Cardinality Summary
 
@@ -1126,6 +1174,10 @@ If `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are not configured:
 
 ## 12. Multi-Tenancy
 
+![Multi-Tenancy Architecture](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/multitenancy.puml&fmt=svg)
+
+> 📂 [View source](diagrams/multitenancy.puml) · [![Open in Kroki](https://img.shields.io/badge/Kroki-alternative%20render-blue)](https://kroki.io/plantuml/svg/https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/multitenancy.puml)
+
 ### 12.1 Multi-Tenancy Model
 
 Good Table uses a **shared database, shared schema** multi-tenancy pattern with **logical tenant isolation via document-level filtering**.
@@ -1192,6 +1244,10 @@ Users can belong to multiple tenants with different roles:
 ---
 
 ## 13. Role-Based Access Control (RBAC)
+
+![RBAC Role Hierarchy](https://www.plantuml.com/plantuml/proxy?cache=no&src=https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/rbac.puml&fmt=svg)
+
+> 📂 [View source](diagrams/rbac.puml) · [![Open in Kroki](https://img.shields.io/badge/Kroki-alternative%20render-blue)](https://kroki.io/plantuml/svg/https://raw.githubusercontent.com/kumarohit21/bloger/main/docs/diagrams/rbac.puml)
 
 ### 13.1 Role Hierarchy
 
